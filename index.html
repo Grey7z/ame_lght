@@ -365,7 +365,7 @@ function computeB(now){
     if(sim.mode==='together'){
       v=0.5-0.5*Math.cos(2*Math.PI*t/Math.max(1,sim.cycle));v=Math.pow(v,1.8);
     }else if(sim.mode==='random'){
-      v=0.5-0.5*Math.cos(2*Math.PI*t/(Math.max(1,sim.cycle)*0.6)+n.seed);v=Math.pow(v,2.4);
+      v=0.5-0.5*Math.cos(2*Math.PI*t/(Math.max(1,sim.cycle)*0.6)+((idxOf(n.id)*0.6180339)%1)*2*Math.PI);v=Math.pow(v,2.4);
     }else{
       var phase;
       if(sim.mode==='center'){phase=Math.hypot(n.x-c.x,n.y-c.y)/diag}
@@ -585,7 +585,7 @@ function removeNode(id){
   });
 }
 function freeId(){
-  for(var i=1;i<100;i++){
+  for(var i=1;i<49;i++){
     var id='am'+(i<10?'0'+i:''+i);
     if(!byId(id))return id;
   }
@@ -1038,12 +1038,13 @@ function applySettingsReport(data){
 function applyTopoReport(data){
   if(!data.length)return false;
   var total=data[0];
-  if(total<1||total>60){log('Отчёт топологии: недопустимое число узлов '+total);return false}
+  if(total<1||total>49){log('Отчёт топологии: недопустимое число узлов '+total);return false}
   var need=1+total*5;
   if(data.length<need){log('Отчёт топологии неполный: '+data.length+' из '+need+' байт');return false}
   var arr=[];
   for(var i=0;i<total;i++){
     var o=1+i*5;
+    if(data[o]===3)continue;
     arr.push(mkNode(idOf(i),s16(data[o+1],data[o+2])/100,s16(data[o+3],data[o+4])/100,i===0,stName(data[o])));
   }
   if(!arr.length)return false;
@@ -1071,7 +1072,8 @@ ble.onFrame=function(kind,data){
     /* nodeCount приходит в data[5] — сверяем, но ничего не перезаписываем молча */
     if(typeof data[5]==='number'&&data[5]>0&&data[5]!==lastNodeCount){
       lastNodeCount=data[5];
-      if(data[5]!==nodes.length)log('Внимание: MASTER сообщает '+data[5]+' узлов, на пульте '+nodes.length+'. Загрузите состояние из MASTER или отправьте своё.');
+      var slots=0;nodes.forEach(function(n){var k=idxOf(n.id)+1;if(k>slots)slots=k});
+      if(data[5]!==slots)log('Внимание: MASTER сообщает '+data[5]+' слотов, на пульте '+slots+'. Загрузите состояние из MASTER или отправьте своё.');
     }
   }else if(kind===GardenBLE.KIND.NODE&&data.length>=2){
     var n=byId(idOf(data[0]));
